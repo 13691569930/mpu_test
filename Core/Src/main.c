@@ -21,7 +21,6 @@
 #include "adc.h"
 #include "dma.h"
 #include "i2c.h"
-#include "stm32f4xx_hal.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
@@ -168,7 +167,6 @@ int main(void)
   MX_USART3_UART_Init();
   MX_USART6_UART_Init();
   MX_ADC1_Init();
-  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
   MPU6050_init(&hi2c1);//初始化MPU6050(你使用的硬件iic)
