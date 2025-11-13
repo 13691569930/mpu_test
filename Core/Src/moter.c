@@ -10,9 +10,11 @@
 uint8_t moter_send_buffer[32];
 uint8_t moter_receive_buffer[64 + RX_OFFSET]; 
 
-// 定义UART句柄（左前/右前=USART2，左后/右后=USART6）
-#define UART_LF_RF  &huart2
-#define UART_LR_RR  &huart6
+// 定义UART句柄（左前=USART2，右前=UART3,左后=USART4,右后=UART5）
+#define UART_LF  &huart2
+#define UART_RF  &huart3
+#define UART_LR  &huart4
+#define UART_RR  &huart5
 
 /**
  * @brief  CRC-8/MAXIM算法实现（多项式：x^8 + x^5 + x^4 + 1 = 0x8C）
@@ -306,47 +308,47 @@ HAL_StatusTypeDef Motor_Init_All(moter_feedback *fb) {
     HAL_StatusTypeDef status;
 
     // 1. 左前电机初始化
-    status = Motor_SetMode(UART_LF_RF, 1, 0x09, fb); // 失能左前电机
+    status = Motor_SetMode(UART_LF, 1, 0x09, fb); // 失能左前电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LF_RF, 1, 0x08, fb); // 使能左前电机
+    status = Motor_SetMode(UART_LF, 1, 0x08, fb); // 使能左前电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LF_RF, 1, 0x01, fb); // 设置左前电机为电流环模式
+    status = Motor_SetMode(UART_LF, 1, 0x01, fb); // 设置左前电机为电流环模式
 //    if (status != HAL_OK) return HAL_ERROR;
 
 
     // 2. 右前电机初始化
-    status = Motor_SetMode(UART_LF_RF, 2, 0x09, fb); // 失能右前电机
+    status = Motor_SetMode(UART_RF, 2, 0x09, fb); // 失能右前电机
   //  if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LF_RF, 2, 0x08, fb); // 使能右前电机
+    status = Motor_SetMode(UART_RF, 2, 0x08, fb); // 使能右前电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LF_RF, 2, 0x01, fb); // 设置右前电机为电流环模式
+    status = Motor_SetMode(UART_RF, 2, 0x01, fb); // 设置右前电机为电流环模式
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
 
     // 3. 左后电机初始化
-    status = Motor_SetMode(UART_LR_RR, 3, 0x09, fb); // 失能左后电机
+    status = Motor_SetMode(UART_LR, 3, 0x09, fb); // 失能左后电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LR_RR, 3, 0x08, fb); // 使能左后电机
+    status = Motor_SetMode(UART_LR, 3, 0x08, fb); // 使能左后电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LR_RR, 3, 0x01, fb); // 设置左后电机为电流环模式
+    status = Motor_SetMode(UART_LR, 3, 0x01, fb); // 设置左后电机为电流环模式
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
 
 
     // 4. 右后电机初始化
-    status = Motor_SetMode(UART_LR_RR, 4, 0x09, fb); // 失能右后电机
+    status = Motor_SetMode(UART_RR, 4, 0x09, fb); // 失能右后电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LR_RR, 4, 0x08, fb); // 使能右后电机
+    status = Motor_SetMode(UART_RR, 4, 0x08, fb); // 使能右后电机
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
-    status = Motor_SetMode(UART_LR_RR, 4, 0x01, fb); // 设置右后电机为电流环模式
+    status = Motor_SetMode(UART_RR, 4, 0x01, fb); // 设置右后电机为电流环模式
 //    if (status != HAL_OK) return HAL_ERROR;
     HAL_Delay(10);
 

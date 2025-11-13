@@ -30,12 +30,13 @@ set(MX_Application_Src
     ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/stm32f4xx_hal_msp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/sysmem.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/syscalls.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/moter.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/filter.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/mpu.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/HAL_Add.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/servo.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../../startup_stm32f407xx.s
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/Mecanum_Wheel.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/moter.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/mpu.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/servo.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/Transmit_motor.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../Core/Src/filter.c
 )
 
 # STM32 HAL/LL Drivers

@@ -54,15 +54,15 @@ void MX_GPIO_Init(void)
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOE, M1_PWM_Pin|M2_PWM_Pin|SYS_CONTROL_Pin|LED_Pin
-                          |AIN2_Pin|AIN1_Pin, GPIO_PIN_RESET);
+                          |Test_exLED_Pin|AIN2_Pin|AIN1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, PWM2_Pin|PWM1_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : M1_PWM_Pin M2_PWM_Pin SYS_CONTROL_Pin AIN2_Pin
-                           AIN1_Pin */
-  GPIO_InitStruct.Pin = M1_PWM_Pin|M2_PWM_Pin|SYS_CONTROL_Pin|AIN2_Pin
-                          |AIN1_Pin;
+  /*Configure GPIO pins : M1_PWM_Pin M2_PWM_Pin SYS_CONTROL_Pin Test_exLED_Pin
+                           AIN2_Pin AIN1_Pin */
+  GPIO_InitStruct.Pin = M1_PWM_Pin|M2_PWM_Pin|SYS_CONTROL_Pin|Test_exLED_Pin
+                          |AIN2_Pin|AIN1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

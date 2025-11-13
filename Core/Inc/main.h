@@ -73,6 +73,8 @@ void Error_Handler(void);
 #define SYS_CONTROL_GPIO_Port GPIOE
 #define LED_Pin GPIO_PIN_13
 #define LED_GPIO_Port GPIOE
+#define Test_exLED_Pin GPIO_PIN_14
+#define Test_exLED_GPIO_Port GPIOE
 #define PWM2_Pin GPIO_PIN_8
 #define PWM2_GPIO_Port GPIOD
 #define PWM1_Pin GPIO_PIN_9
