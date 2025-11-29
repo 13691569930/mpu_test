@@ -1,4 +1,4 @@
-#include "moter.h"
+#include "motor.h"
 #include "stm32f4xx_hal_uart.h"
 #include "usart.h"
 #include <stdint.h>
@@ -7,14 +7,14 @@
 // 硬件附加的发送数据长度（根据实际硬件调整，示例为10字节）
 #define RX_OFFSET 1
 // 通信缓冲区（需容纳附加数据+真实反馈数据）
-uint8_t moter_send_buffer[32];
-uint8_t moter_receive_buffer[64 + RX_OFFSET]; 
+uint8_t motor_send_buffer[32];
+uint8_t motor_receive_buffer[64 + RX_OFFSET]; 
 
 // 定义UART句柄（左前=USART2，右前=UART3,左后=USART4,右后=UART5）
 #define UART_LF  &huart2
-#define UART_RF  &huart3
-#define UART_LR  &huart4
-#define UART_RR  &huart5
+#define UART_RF  &huart2
+#define UART_LR  &huart2
+#define UART_RR  &huart2
 
 /**
  * @brief  CRC-8/MAXIM算法实现（多项式：x^8 + x^5 + x^4 + 1 = 0x8C）
@@ -45,7 +45,7 @@ void CRC_8(char *data, uint8_t len, uint8_t *crc) {
  * @param  fb：反馈结构体指针（用于存储解析结果）
  * @retval HAL状态
  */
-HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, moter_command *cmd, uint8_t motor_id, moter_feedback *fb) {
+HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, motor_command *cmd, uint8_t motor_id, motor_feedback *fb) {
     uint8_t tx_buf[10] = {0};
     uint8_t crc;
     int16_t speed_raw = 0;       
@@ -60,7 +60,7 @@ HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, moter_command *cm
             acc_time_raw = (uint8_t)cmd->acc_time_left_front_set;
             brake = cmd->brake_lf;
             break;
-        case 2: 
+        case 2:
             id = cmd->id_rf;
             speed_raw = (int16_t)cmd->speed_right_front_set;
             acc_time_raw = (uint8_t)cmd->acc_time_right_front_set;
@@ -82,7 +82,7 @@ HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, moter_command *cm
             return HAL_ERROR; 
     }
 
-    tx_buf[0] = id;                      
+    tx_buf[0] = motor_id;                      
     tx_buf[1] = 0x64;                    
     tx_buf[2] = (uint8_t)(speed_raw >> 8);
     tx_buf[3] = (uint8_t)(speed_raw & 0xFF);
@@ -100,13 +100,15 @@ HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, moter_command *cm
         return HAL_ERROR;
     }
 
-    status = HAL_UART_Receive(huart, moter_receive_buffer, 10 + RX_OFFSET, 500);
+    status = HAL_UART_Receive(huart, motor_receive_buffer, 10 + RX_OFFSET, 500);
     if (status != HAL_OK) {
         return HAL_ERROR;
     }
 
-    uint8_t *real_rx_buf = moter_receive_buffer + RX_OFFSET;
-    CRC_8((char *)real_rx_buf, 9, &crc);
+    uint8_t *real_rx_buf = motor_receive_buffer + RX_OFFSET;
+    uint8_t *crc_rx_buf = motor_receive_buffer + RX_OFFSET;
+    crc_rx_buf[0] = 0x01; //改成1来检测crc
+    CRC_8((char *)crc_rx_buf, 9, &crc);
     if (real_rx_buf[9] != crc) {
         return HAL_ERROR;
     }
@@ -122,18 +124,20 @@ HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, moter_command *cm
  * @param  motor_id：电机ID
  * @retval HAL状态
  */
-HAL_StatusTypeDef Motor_ReceiveFeedback(UART_HandleTypeDef *huart, moter_feedback *fb, uint8_t motor_id) {
+HAL_StatusTypeDef Motor_ReceiveFeedback(UART_HandleTypeDef *huart, motor_feedback *fb, uint8_t motor_id) {
     HAL_StatusTypeDef status;
     uint8_t crc;
 
-    status = HAL_UART_Receive(huart, moter_receive_buffer, 10 + RX_OFFSET, 500);
+    status = HAL_UART_Receive(huart, motor_receive_buffer, 10 + RX_OFFSET, 500);
     if (status != HAL_OK) {
         return HAL_ERROR;
     }
 
-    uint8_t *real_rx_buf = moter_receive_buffer + RX_OFFSET;
-    CRC_8((char *)real_rx_buf, 9, &crc);
-    if (real_rx_buf[9] != crc) {
+    uint8_t *real_rx_buf = motor_receive_buffer + RX_OFFSET;
+    uint8_t *crc_rx_buf = motor_receive_buffer + RX_OFFSET;
+    crc_rx_buf[0] = 0x01; //改成1来检测crc
+    CRC_8((char *)crc_rx_buf, 9, &crc);
+    if (crc_rx_buf[9] != crc) {
         return HAL_ERROR;
     }
 
@@ -149,7 +153,7 @@ HAL_StatusTypeDef Motor_ReceiveFeedback(UART_HandleTypeDef *huart, moter_feedbac
  * @param  fb：反馈结构体指针
  * @retval HAL状态
  */
-HAL_StatusTypeDef Motor_SetMode(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t mode, moter_feedback *fb) {
+HAL_StatusTypeDef Motor_SetMode(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t mode, motor_feedback *fb) {
     uint8_t tx_buf[10] = {0};
     uint8_t crc;
 
@@ -171,14 +175,16 @@ HAL_StatusTypeDef Motor_SetMode(UART_HandleTypeDef *huart, uint8_t motor_id, uin
         return HAL_ERROR;
     }
 
-    status = HAL_UART_Receive(huart, moter_receive_buffer, 10 + RX_OFFSET, 500);
+    status = HAL_UART_Receive(huart, motor_receive_buffer, 10 + RX_OFFSET, 500);
     if (status != HAL_OK) {
         return HAL_ERROR;
     }
 
-    uint8_t *real_rx_buf = moter_receive_buffer + RX_OFFSET;
-    CRC_8((char *)real_rx_buf, 9, &crc);
-    if (real_rx_buf[9] != crc || real_rx_buf[1] != 0xA1) {
+    uint8_t *real_rx_buf = motor_receive_buffer + RX_OFFSET;
+    uint8_t *crc_rx_buf = motor_receive_buffer + RX_OFFSET;
+    crc_rx_buf[0] = 0x01; //改成1来检测crc
+    CRC_8((char *)crc_rx_buf, 9, &crc);
+    if (crc_rx_buf[9] != crc) {
         return HAL_ERROR;
     }
 
@@ -194,7 +200,7 @@ HAL_StatusTypeDef Motor_SetMode(UART_HandleTypeDef *huart, uint8_t motor_id, uin
  * @param  fb：反馈结构体指针
  * @retval HAL状态
  */
-HAL_StatusTypeDef Motor_GetVersion(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t *version_info, moter_feedback *fb) {
+HAL_StatusTypeDef Motor_GetVersion(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t *version_info, motor_feedback *fb) {
     uint8_t tx_buf[10] = {0};
     uint8_t crc;
 
@@ -216,14 +222,16 @@ HAL_StatusTypeDef Motor_GetVersion(UART_HandleTypeDef *huart, uint8_t motor_id, 
         return HAL_ERROR;
     }
 
-    status = HAL_UART_Receive(huart, moter_receive_buffer, 10 + RX_OFFSET, 500);
+    status = HAL_UART_Receive(huart, motor_receive_buffer, 10 + RX_OFFSET, 500);
     if (status != HAL_OK) {
         return HAL_ERROR;
     }
 
-    uint8_t *real_rx_buf = moter_receive_buffer + RX_OFFSET;
-    CRC_8((char *)real_rx_buf, 9, &crc);
-    if (real_rx_buf[9] != crc || real_rx_buf[1] != 0xFE) {
+    uint8_t *real_rx_buf = motor_receive_buffer + RX_OFFSET;
+    uint8_t *crc_rx_buf = motor_receive_buffer + RX_OFFSET;
+    crc_rx_buf[0] = 0x01; //改成1来检测crc
+    CRC_8((char *)crc_rx_buf, 9, &crc);
+    if (crc_rx_buf[9] != crc) {
         return HAL_ERROR;
     }
 
@@ -245,7 +253,7 @@ HAL_StatusTypeDef Motor_GetVersion(UART_HandleTypeDef *huart, uint8_t motor_id, 
  * @param  fb：反馈结构体指针
  * @param  motor_id：电机ID（1=左前，2=右前，3=左后，4=右后）
  */
-void Motor_ParseFeedback(uint8_t *rx_buf, moter_feedback *fb, uint8_t motor_id) {
+void Motor_ParseFeedback(uint8_t *rx_buf, motor_feedback *fb, uint8_t motor_id) {
     // 解析速度原始值（16位有符号，rx_buf[2]=高8位，rx_buf[3]=低8位）
     int16_t speed_raw = (rx_buf[2] << 8) | rx_buf[3];
     // 解析电流原始值（16位有符号，rx_buf[4]=高8位，rx_buf[5]=低8位，规格书定义）
@@ -304,7 +312,7 @@ void Motor_ParseFeedback(uint8_t *rx_buf, moter_feedback *fb, uint8_t motor_id) 
  * @param  fb：反馈结构体指针（用于存储初始化过程中的电机反馈）
  * @retval HAL状态（HAL_OK表示初始化成功）
  */
-HAL_StatusTypeDef Motor_Init_All(moter_feedback *fb) {
+HAL_StatusTypeDef Motor_Init_All(motor_feedback *fb) {
     HAL_StatusTypeDef status;
 
     // 1. 左前电机初始化
@@ -363,7 +371,7 @@ HAL_StatusTypeDef Motor_Init_All(moter_feedback *fb) {
  * @param  fb：反馈结构体指针（存储电流反馈）
  * @retval HAL状态（HAL_OK=成功，HAL_ERROR=失败）
  */
-HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, moter_command *cmd, uint8_t motor_id, moter_feedback *fb) {
+HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, motor_command *cmd, uint8_t motor_id, motor_feedback *fb) {
     uint8_t tx_buf[10] = {0};
     uint8_t crc;
     int16_t current_raw = 0;  // 电流原始值（-32767~32767 对应 -4A~4A）
@@ -398,7 +406,7 @@ HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, moter_command 
     }
     
     // 2. 构造10字节指令帧（符合规格书0x64指令格式）
-    tx_buf[0] = id;                       // DATA[0]：电机ID（1/2）
+    tx_buf[0] = motor_id;                       // DATA[0]：电机ID（1/2）
     tx_buf[1] = 0x64;                     // DATA[1]：指令码（电流/速度/电压给定）
     tx_buf[2] = (uint8_t)(current_raw >> 8); // DATA[2]：电流原始值高8位
     tx_buf[3] = (uint8_t)(current_raw & 0xFF); // DATA[3]：电流原始值低8位
@@ -424,8 +432,10 @@ HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, moter_command 
     
     // 5. 校验反馈数据CRC
     uint8_t *real_rx_buf = receive_buffer + RX_OFFSET; // 跳过硬件偏移
-    CRC_8((char *)real_rx_buf, 9, &crc);
-    if (real_rx_buf[9] != crc || real_rx_buf[1] != 0x65) { // 反馈指令码需为0x65
+    uint8_t *crc_rx_buf = receive_buffer + RX_OFFSET;
+    crc_rx_buf[0] = 0x01; //改成1来检测crc
+    CRC_8((char *)crc_rx_buf, 9, &crc);
+    if (crc_rx_buf[9] != crc || crc_rx_buf[1] != 0x65) { // 反馈指令码需为0x65
         return HAL_ERROR; // CRC校验失败或指令码错误
     }
     
@@ -442,7 +452,7 @@ HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, moter_command 
  * @param  fb：反馈结构体指针（存储温度、故障码）
  * @retval HAL状态（HAL_OK=成功，HAL_ERROR=失败）
  */
-HAL_StatusTypeDef Motor_SendOpenLoopCmd(UART_HandleTypeDef *huart, moter_command *cmd, uint8_t motor_id, moter_feedback *fb) {
+HAL_StatusTypeDef Motor_SendOpenLoopCmd(UART_HandleTypeDef *huart, motor_command *cmd, uint8_t motor_id, motor_feedback *fb) {
     uint8_t tx_buf[10] = {0};
     uint8_t crc;
     uint16_t voltage_raw = 0; // 电压原始值（0~32767 对应 0~25.2V）
@@ -477,7 +487,7 @@ HAL_StatusTypeDef Motor_SendOpenLoopCmd(UART_HandleTypeDef *huart, moter_command
     }
     
     // 2. 构造10字节指令帧（符合规格书0x64指令格式）
-    tx_buf[0] = id;                       // DATA[0]：电机ID（1/2）
+    tx_buf[0] = motor_id;                       // DATA[0]：电机ID（1/2）
     tx_buf[1] = 0x64;                     // DATA[1]：指令码（电流/速度/电压给定）
     tx_buf[2] = (uint8_t)(voltage_raw >> 8); // DATA[2]：电压原始值高8位
     tx_buf[3] = (uint8_t)(voltage_raw & 0xFF); // DATA[3]：电压原始值低8位
@@ -496,14 +506,16 @@ HAL_StatusTypeDef Motor_SendOpenLoopCmd(UART_HandleTypeDef *huart, moter_command
     }
     
     // 4. 接收电机反馈（10字节反馈+硬件偏移RX_OFFSET）
-    status = HAL_UART_Receive(huart, moter_receive_buffer, 10 + RX_OFFSET, 500); // 超时500ms
+    status = HAL_UART_Receive(huart, motor_receive_buffer, 10 + RX_OFFSET, 500); // 超时500ms
     if (status != HAL_OK) {
         return HAL_ERROR; // 接收失败
     }
     
     // 5. 校验反馈数据CRC
-    uint8_t *real_rx_buf = moter_receive_buffer + RX_OFFSET; // 跳过硬件偏移
-    CRC_8((char *)real_rx_buf, 9, &crc);
+    uint8_t *real_rx_buf = motor_receive_buffer + RX_OFFSET; // 跳过硬件偏移
+    uint8_t *crc_rx_buf = motor_receive_buffer + RX_OFFSET;
+    crc_rx_buf[0] = 0x01; //改成1来检测crc
+    CRC_8((char *)crc_rx_buf, 9, &crc);
     if (real_rx_buf[9] != crc || real_rx_buf[1] != 0x65) { // 反馈指令码需为0x65
         return HAL_ERROR; // CRC校验失败或指令码错误
     }

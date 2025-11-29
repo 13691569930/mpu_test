@@ -31,11 +31,11 @@
 #include "string.h"
 #include "HAl_Add.h"
 #include "mpu.h"
-#include "moter.h"
+#include "motor.h"
 #include <stdint.h>
 #include <sys/_intsup.h>
 #include "mecanum_wheel.h"
-#include "Transmit_motor.h"
+#include "filter.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,8 +57,8 @@
 
 /* USER CODE BEGIN PV */
 MPU6050 MM;
-moter_feedback g_motor_fb;    // 电机反馈结构体
-moter_command g_motor_cmd;    // 电机指令结构体
+motor_feedback g_motor_fb;    // 电机反馈结构体
+motor_command g_motor_cmd;    // 电机指令结构体
 char fault_desc[50];          // 故障描述缓冲区
 char message[100];
 
@@ -66,6 +66,8 @@ char message[100];
 #define UART_RF  &huart3
 #define UART_LR  &huart4
 #define UART_RR  &huart5
+
+
 
 /* USER CODE END PV */
 
@@ -88,38 +90,44 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
 
 
-void Motor_LeftFront_CurrentLoop_1A_Demo(void)
-{
-    HAL_StatusTypeDef status;
+// void Motor_LeftFront_CurrentLoop_1A_Demo(void)
+// {
+//     HAL_StatusTypeDef status;
     
-    // 1. 初始化所有电机（默认电流环模式）
-    status = Motor_Init_All(&g_motor_fb);
+//     // 1. 初始化所有电机（默认电流环模式）
+//     status = Motor_Init_All(&g_motor_fb);
 
     
-    // 2. 配置左前电机（ID1）电流指令：1A
-    g_motor_cmd.id_lf = 1;                  // 左前电机ID设置为1
-    g_motor_cmd.current_left_front_set = 0.1f; // 电流设定为1A
-    g_motor_cmd.speed_left_front_set = 100.0f;    // 速度设定为0rpm（电流环无效）
+//     // 2. 配置左前电机（ID1）电流指令：1A
+//     g_motor_cmd.id_lf = 1;                  // 左前电机ID设置为1
+//     g_motor_cmd.current_left_front_set = 0.1f; // 电流设定为1A
+//     g_motor_cmd.speed_left_front_set = 100.0f;    // 速度设定为0rpm（电流环无效）
     
-    // 3. 发送电流环指令（左前电机，假设使用USART2通信）
-    status = Motor_SendCurrentCmd(UART_LF, &g_motor_cmd, 1, &g_motor_fb);
-/*   if (status != HAL_OK) {
-        // 指令发送失败处理
-        return;
-    }
-*/    
-    status = Motor_SendCurrentCmd(&huart2, &g_motor_cmd, 2, &g_motor_fb);
-    Motor_SetMode(&huart2, 2, 2, &g_motor_fb); // 设置右前电机为电流环模式S
-    status = Motor_SendCommand(&huart2, &g_motor_cmd, 2, &g_motor_fb);
-     g_motor_cmd.speed_left_front_set = 2500.0f;    // 速度设定为0rpm（电流环无效）
-    status = Motor_SendCommand(&huart2, &g_motor_cmd, 2, &g_motor_fb);
-    // 4. 解析反馈结果
-    uint8_t current = g_motor_fb.current_lf;
-    uint8_t temp = g_motor_fb.temp_lf;
+//     // 3. 发送电流环指令（左前电机，假设使用USART2通信）
+//     status = Motor_SendCurrentCmd(UART_LF, &g_motor_cmd, 1, &g_motor_fb);
+// /*   if (status != HAL_OK) {
+//         // 指令发送失败处理
+//         return;
+//     }
+// */    
+//     status = Motor_SendCurrentCmd(&huart2, &g_motor_cmd, 2, &g_motor_fb);
+//     Motor_SetMode(&huart2, 2, 2, &g_motor_fb); // 设置右前电机为电流环模式S
+//     status = Motor_SendCommand(&huart2, &g_motor_cmd, 2, &g_motor_fb);
+//      g_motor_cmd.speed_left_front_set = 2500.0f;    // 速度设定为0rpm（电流环无效）
+//     status = Motor_SendCommand(&huart2, &g_motor_cmd, 2, &g_motor_fb);
+//     // 4. 解析反馈结果
+//     uint8_t current = g_motor_fb.current_lf;
+//     uint8_t temp = g_motor_fb.temp_lf;
+    
 
-    // 解析故障码
-//    Motor_ParseFaultCode(g_motor_fb.fault_left_front, fault_desc, sizeof(fault_desc));
-//    printf("左前电机故障：%s\n", fault_desc);
+//     // 解析故障码
+// //    Motor_ParseFaultCode(g_motor_fb.fault_left_front, fault_desc, sizeof(fault_desc));
+// //    printf("左前电机故障：%s\n", fault_desc);
+// }
+
+void motor_test(){
+    Motor_Init_All(&g_motor_fb);
+    
 }
 /* USER CODE END PFP */
 
@@ -169,9 +177,11 @@ int main(void)
   MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
 
-  MPU6050_init(&hi2c1);//初始化MPU6050(你使用的硬件iic)
-  HAL_TIM_Base_Start_IT(&htim2);//定时器中断(确保每次读取的dt稳定)
-  HAL_TIM_Base_Start_IT(&htim3);
+  // MPU6050_init(&hi2c1);//初始化MPU6050(你使用的硬件iic)
+  // HAL_TIM_Base_Start_IT(&htim2);//定时器中断(确保每次读取的dt稳定)
+
+  Mecanum_Init();
+  g_motor_cmd.speed_left_front_set = 30.0f;
   
   /* USER CODE END 2 */
 
@@ -180,11 +190,12 @@ int main(void)
 
 
   // Motor_LeftFront_CurrentLoop_1A_Demo(); // 电机电流环1A示例
-  char msg[150];
   while (1)
   {
+    // Mecanum_Drive(1, 0, 0);
+    Motor_SendCommand(&huart2, &g_motor_cmd, 1, &g_motor_fb); 
 
-	  // MPU6050_Get_Angle(&MM);//(超低零点漂移)
+    // MPU6050_Get_Angle(&MM);//(超低零点漂移)
     // HAL_Delay(5);
     // sprintf(msg, "%.3f,%.3f,%.3f\n",MM.roll,MM.pitch,MM.yaw);
     // HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);

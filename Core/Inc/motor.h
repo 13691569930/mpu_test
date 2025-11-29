@@ -1,11 +1,11 @@
-#ifndef MOTER_H
-#define MOTER_H
+#ifndef MOTOR_H
+#define MOTOR_H
 #include "main.h"
 #include "stm32f4xx_hal.h"
 #include <stdint.h>
 
 // 电机反馈数据结构（原有结构不变，新增电流反馈字段）
-typedef struct moter_feedback {
+typedef struct motor_feedback {
     int16_t speed_left_front;    // 左前电机速度原始值（16位有符号）
     int16_t speed_right_front;   // 右前电机速度原始值
     int16_t speed_left_rear;     // 左后电机速度原始值
@@ -42,10 +42,10 @@ typedef struct moter_feedback {
     float current_rf;            // 新增：右前实际电流（A）
     float current_lr;            // 新增：左后实际电流（A）
     float current_rr;            // 新增：右后实际电流（A）
-} moter_feedback;
+} motor_feedback;
 
 // 电机控制指令结构（新增电流给定、开环电压给定字段）
-typedef struct moter_command {
+typedef struct motor_command {
     uint8_t id_lf;               // 左前电机ID（1=ID1，2=ID2）
     uint8_t id_rf;               // 右前电机ID
     uint8_t id_lr;               // 左后电机ID
@@ -74,22 +74,22 @@ typedef struct moter_command {
     float voltage_right_front_set;// 新增：右前开环电压设定值
     float voltage_left_rear_set; // 新增：左后开环电压设定值
     float voltage_right_rear_set;// 新增：右后开环电压设定值
-} moter_command;
+} motor_command;
 
 // 原有函数声明
 void CRC_8(char *data, uint8_t len, uint8_t *crc);
-HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, moter_command *cmd, uint8_t motor_id, moter_feedback *fb);
-HAL_StatusTypeDef Motor_ReceiveFeedback(UART_HandleTypeDef *huart, moter_feedback *fb, uint8_t motor_id);
-HAL_StatusTypeDef Motor_SetMode(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t mode, moter_feedback *fb);
-HAL_StatusTypeDef Motor_GetVersion(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t *version_info, moter_feedback *fb);
-void Motor_ParseFeedback(uint8_t *rx_buf, moter_feedback *fb, uint8_t motor_id);
-HAL_StatusTypeDef Motor_Init_All(moter_feedback *fb);
+HAL_StatusTypeDef Motor_SendCommand(UART_HandleTypeDef *huart, motor_command *cmd, uint8_t motor_id, motor_feedback *fb);
+HAL_StatusTypeDef Motor_ReceiveFeedback(UART_HandleTypeDef *huart, motor_feedback *fb, uint8_t motor_id);
+HAL_StatusTypeDef Motor_SetMode(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t mode, motor_feedback *fb);
+HAL_StatusTypeDef Motor_GetVersion(UART_HandleTypeDef *huart, uint8_t motor_id, uint8_t *version_info, motor_feedback *fb);
+void Motor_ParseFeedback(uint8_t *rx_buf, motor_feedback *fb, uint8_t motor_id);
+HAL_StatusTypeDef Motor_Init_All(motor_feedback *fb);
 
 // 新增函数声明：电流环控制
-HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, moter_command *cmd, uint8_t motor_id, moter_feedback *fb);
+HAL_StatusTypeDef Motor_SendCurrentCmd(UART_HandleTypeDef *huart, motor_command *cmd, uint8_t motor_id, motor_feedback *fb);
 // 新增函数声明：开环控制
-HAL_StatusTypeDef Motor_SendOpenLoopCmd(UART_HandleTypeDef *huart, moter_command *cmd, uint8_t motor_id, moter_feedback *fb);
+HAL_StatusTypeDef Motor_SendOpenLoopCmd(UART_HandleTypeDef *huart, motor_command *cmd, uint8_t motor_id, motor_feedback *fb);
 // 新增函数声明：故障码解析
 void Motor_ParseFaultCode(uint8_t fault_code, char *fault_desc, uint8_t desc_len);
 
-#endif // MOTER_H
+#endif // MOTOR_H
